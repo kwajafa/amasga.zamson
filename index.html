@@ -103,6 +103,8 @@ textarea.in{padding:10px 12px;min-height:70px}
 .seg button{flex:1;border:0;background:none;border-radius:7px;min-height:40px;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--sup);color:light-dark(#fff,#0f1720)}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.sum.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.sum.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sum div{background:var(--card);padding:10px 12px}
 .sum small{display:block;font-size:13px;color:var(--mute)}
 .sum .num{font-size:24px;white-space:nowrap}
@@ -387,6 +389,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 const FCOL=['var(--sup)','var(--acc)','#d9a441','#8b94a0','#7c5ea8','#3f8f8a'],FCOLP=[[47,74,107],[226,71,27],[217,164,65],[139,148,160],[124,94,168],[63,143,138]];
+const short2=n=>{n=Math.round(n||0);const a=Math.abs(n);return (n<0?'-':'')+'₦'+(a>=1e9?(a/1e9).toFixed(2)+'bn':a>=1e6?(a/1e6).toFixed(2)+'m':a>=1e3?(a/1e3).toFixed(0)+'k':a)};
 const lockedM=m=>(settings.lockedMonths||[]).includes(m);
 const isLockedRec=r=>lockedM(String(r.loadDate||'').slice(0,7));
 const LOCKI='<span class="lk" title="Month locked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></span>';
@@ -605,7 +608,7 @@ function recRow(r,sel){
   const[c,t]=payTag(r),[sc,stt]=stTag(r),d=r.loadDate||'',pick=sel!==undefined,tg=pick?'div':'button';
   const dest=can('seeCust')&&r.customer?`${esc(r.customer)}, ${esc(r.location)}`:esc(r.location||'—');
   const age=daysSince(r.loadDate);
-  const pdl=[can('amounts')&&+r.paid?short(r.paid)+' paid':'',can('banks')&&r.txnDate?fmtD(r.txnDate).replace(/ \d{4}$/,''):''].filter(Boolean).join(' · ');
+  const pdl=[can('amounts')&&+r.paid?short2(r.paid)+' paid':'',can('banks')&&r.txnDate?fmtD(r.txnDate).replace(/ \d{4}$/,''):''].filter(Boolean).join(' · ');
   return `<${tg} class="rec" data-id="${esc(r.id)}"${pick?' role="button" tabindex="0"':''}>${pick?`<input type="checkbox" ${sel?'checked':''} aria-label="Select trip" data-sel="${esc(r.id)}">`:`<span class="d"><b>${esc(d.slice(8,10))}</b>${esc(MON[+d.slice(5,7)-1]||'')}</span>`}
     <span><span class="t">${esc(r.truck)} <small>· ${pick?esc(fmtD(d)):esc(r.fleet)}</small>${isLockedRec(r)?' '+LOCKI:''}</span><span class="s">${esc(r.driver||'—')} → ${dest}</span>${pick?'':`<span class="tag ${sc}" style="margin-top:4px">${esc(stt)}</span>`}</span>
     <span class="m"><span><span class="num">${esc(nf.format(r.qty||0))}</span> <small>bags</small></span>${!pick&&pdl?`<span class="pd">${esc(pdl)}</span>`:''}${pick?`<span class="tag ${age>=3?'late':'pend'}">${age===0?'today':age+' day'+(age>1?'s':'')}</span>`:''}</span></${tg}>`;
@@ -622,7 +625,7 @@ function renderRecords(){
   $('#fChips').innerHTML=chipList().map(([k,l])=>`<button data-c="${k}" aria-pressed="${chip===k}">${l}</button>`).join('')+'<span class="sep" aria-hidden="true"></span>'+[['','All fleets'],...fl.map(f=>[f,fleetLbl(f)])].map(([k,l])=>`<button data-f="${esc(k)}" aria-pressed="${fleetF===k}">${esc(l)}</button>`).join('');
   const l=filtered(),a=agg(l),m=$('#fMonth').value,dd=m?$('#fDay').value:'';
   $('#rTitle').textContent=(m?(dd?ord(+dd)+' '+mLabel(m):mLabel(m))+' trips':'All trip records')+(fleetF?' · '+fleetLbl(fleetF):'');
-  $('#rSum').innerHTML=`<div><small>Trips</small><span class="num">${nf.format(a.trips)}</span></div><div><small>Bags</small><span class="num">${nf.format(a.bags)}</span></div>`+(can('amounts')?`<div><small>Outstanding</small><span class="num">${short(a.out)}</span></div>`:`<div><small>Pending offload</small><span class="num">${nf.format(l.filter(isPend).length)}</span></div>`);
+  $('#rSum').innerHTML=`<div><small>Trips</small><span class="num">${nf.format(a.trips)}</span></div><div><small>Bags</small><span class="num">${nf.format(a.bags)}</span></div>`+(can('amounts')?`<div><small>Amount paid</small><span class="num">${short2(a.paid)}</span></div><div><small>Outstanding</small><span class="num">${short2(a.out)}</span></div>`:`<div><small>Pending offload</small><span class="num">${nf.format(l.filter(isPend).length)}</span></div>`);$('#rSum').classList.toggle('four',can('amounts'));
   $('#rDl').classList.toggle('hide',!can('export')||!l.length);$('#rDlTxt').textContent=`Download what is shown (${nf.format(l.length)} trip${l.length===1?'':'s'})`;
   $('#banners').querySelector('.lockb')?.remove();if(m&&lockedM(m))$('#banners').insertAdjacentHTML('beforeend',`<div class="banner info lockb">${LOCKI} ${esc(mLabel(m))} is locked. These trips can be viewed and downloaded but not changed.</div>`);
   if(!loadedRecs&&!recs.length)return;
